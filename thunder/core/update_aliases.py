@@ -62,7 +62,7 @@ def _can_be_reshaped(arg, arg_to_replace):
     else:
         arg_numel = arg.numel
         arg_to_replace_numel = arg_to_replace.numel
-    return arg_numel == arg_to_replace_numel
+    return arg_numel <= arg_to_replace_numel
 
 
 def replace_args_with_alias_map(

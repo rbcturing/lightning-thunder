@@ -501,7 +501,7 @@ def split_into_forward_and_backward(joint_trace: TraceCtx):
 
         # get grad is always part of the input, record the grad_out (will be part of the "cotangents" list)
         if bsym.sym == prims.get_grad:
-            grad_outs[output_pos[bsym.args[0].name].pop(0)] = bsym.output
+            grad_outs[output_pos[bsym.args[0].name].pop()] = bsym.output
             continue
 
         # unpack_trivial is always a (forward trace) argument, the backward inputs are from get_grad

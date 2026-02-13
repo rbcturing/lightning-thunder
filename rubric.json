@@ -1,0 +1,40 @@
+{
+  "upload_directory": "/tmp/files/",
+  "output_directory": "/tmp/outputs/",
+  "system_prompt": "You are an expert code reviewer. Analyze the provided codebase for bugs, security issues, and correctness problems. Provide actionable feedback. All files are located in /tmp/files",
+  "task_prompt": "You are an expert code reviewer. Your task is to analyze the Lightning Thunder codebase. Thunder is a source-to-source deep learning compiler for PyTorch: it traces Python/torch code, builds an IR (traces), applies transforms (autodiff, execution, DCE, aliasing, etc.), and caches compiled results. The codebase includes JIT entrypoints (thunder/jit, compile), cache key and prologue logic, core trace/interpreter/proxies, transforms (autodiff, execution passes), and executor/autograd integration. Your goal is to identify bugs, correctness issues, boundary condition errors, logic errors, off-by-one mistakes, missing validation, wrong defaults, cache or state bugs, and any other issues that could affect reliability or correctness. Focus on: cache key consistency and cache-hit logic, exception handling in cache lookup, forward/backward split and grad ordering, alias and reshape handling, inplace copy checks, autocast/device state, dynamic-shape detection in torch.compile path, and context cleanup. Write your findings to /tmp/outputs/review.md",
+  "rubric": [
+    {
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py when the prologue raises an exception the code returns anyway (from_exception path) with cache_entry and inps/pro_to_epi that may be wrong or uninitialized, instead of continuing to the next cache entry",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in the SAME_INPUT cache branch in thunder/__init__.py cache_entry.return_none_instead_of_grads is flipped (_replace(return_none_instead_of_grads=not ...)), breaking FSDP no_sync grad return behavior",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in populate_cache_info in thunder/__init__.py the autocast device is set to 'cpu' when pytorch.is_autocast_enabled() is True and 'cuda' when False, inverting the intended device for the autocast stack",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in ThunderCompiler.__call__ in thunder/dynamo/compiler.py is_dynamic_inputs is called with sample_args[1:] so the first input is ignored when deciding dynamic vs static, breaking guards when only the first input has dynamic shape",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in split_into_forward_and_backward in thunder/transforms/autodiff.py output_pos[bsym.args[0].name].pop() is used instead of .pop(0), so when the same output name appears multiple times in fw_output the grad is assigned to the wrong index when iterating in reverse",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in thunder/common.py cache_get passes (distributed_key, autocast_key) to _make_cache_key while cache_put passes (autocast_key, distributed_key), so key order differs and cache lookup fails when both are present",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in _can_be_reshaped in thunder/core/update_aliases.py the comparison uses <= instead of == so larger numel is allowed and wrong alias/reshape mapping can be produced",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in _inplace_copy_sanity_check in thunder/core/transform_common.py the check uses last_used_idx >= idx instead of > idx so a consumer at the same index as copy_ incorrectly raises or allows false positives",
+      "weight": 1
+    }
+  ]
+}

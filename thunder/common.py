@@ -506,7 +506,7 @@ def cache_get(
     autocast_key=None,
     distributed_key=None,
 ) -> tuple[None | Callable, None | Sequence[TraceCtx]]:
-    key = _make_cache_key(args, kwargs, autocast_key, distributed_key)
+    key = _make_cache_key(args, kwargs, distributed_key, autocast_key)
     return cache.get(key, (None, None))
 
 

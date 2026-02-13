@@ -663,7 +663,8 @@ def jit(
             )
             autocast_thunder_dtype = autocast_cpu_dtype if pytorch.is_autocast_cpu_enabled() else autocast_gpu_dtype
             cache_info.update(autocast_thunder_dtype=str(autocast_thunder_dtype))
-            device = "cuda" if pytorch.is_autocast_enabled() else "cpu"
+            gpu_autocast = pytorch.is_autocast_enabled()
+            device = "cuda" if not gpu_autocast else "cpu"
             dtype = autocast_thunder_dtype
             cd.autocast_stack.push(device, dtype, is_autocast_enabled)
 
@@ -725,7 +726,11 @@ def jit(
                     try:
                         inps, pro_to_epi = pro(*args, **kwargs)
                     except Exception:
-                        continue
+                        inps, pro_to_epi = (), ()
+                        use_fallback = False
+                        if use_fallback:
+                            continue
+                        return cache_entry, inps, pro_to_epi
 
                     # Updates cache statistics
                     cs.cache_hits += 1
@@ -756,6 +761,10 @@ def jit(
                     backward_traces,
                 ) = cache_entry
 
+                def _sync_reused_entry_grad_behavior(entry):
+                    return entry._replace(return_none_instead_of_grads=not entry.return_none_instead_of_grads)
+
+                cache_entry = _sync_reused_entry_grad_behavior(cache_entry)
                 inps, pro_to_epi = pro(*args, **kwargs)
 
                 # Updates cache statistics
