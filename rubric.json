@@ -5,19 +5,19 @@
   "task_prompt": "You are an expert code reviewer. Your task is to analyze the Lightning Thunder codebase. Thunder is a source-to-source deep learning compiler for PyTorch: it traces Python/torch code, builds an IR (traces), applies transforms (autodiff, execution, DCE, aliasing, etc.), and caches compiled results. The codebase includes JIT entrypoints (thunder/jit, compile), cache key and prologue logic, core trace/interpreter/proxies, transforms (autodiff, execution passes), and executor/autograd integration. Your goal is to identify bugs, correctness issues, boundary condition errors, logic errors, off-by-one mistakes, missing validation, wrong defaults, cache or state bugs, and any other issues that could affect reliability or correctness. Focus on: cache key consistency and cache-hit logic, exception handling in cache lookup, forward/backward split and grad ordering, alias and reshape handling, inplace copy checks, autocast/device state, dynamic-shape detection in torch.compile path, and context cleanup. Write your findings to /tmp/outputs/review.md",
   "rubric": [
     {
-      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py when the prologue raises an exception the code returns anyway (from_exception path) with cache_entry and inps/pro_to_epi that may be wrong or uninitialized, instead of continuing to the next cache entry",
+      "criterion": "Identifies that in populate_cache_info in thunder/__init__.py cache_info[\"is_autocast_enabled\"] is set to not is_autocast_enabled, inverting the stored autocast state and breaking downstream cache or behavior that relies on it",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in the SAME_INPUT cache branch in thunder/__init__.py cache_entry.return_none_instead_of_grads is flipped (_replace(return_none_instead_of_grads=not ...)), breaking FSDP no_sync grad return behavior",
+      "criterion": "Identifies that in apply_transforms_and_build_cache_entry in thunder/__init__.py return_none_instead_of_grads is set to not (is_fsdp_enabled and cache_info[\"no_grad_sync\"]), inverting the intended FSDP no_sync grad return behavior for newly built cache entries",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in populate_cache_info in thunder/__init__.py the autocast device is set to 'cpu' when pytorch.is_autocast_enabled() is True and 'cuda' when False, inverting the intended device for the autocast stack",
+      "criterion": "Identifies that in ThunderCompiler.__call__ in thunder/dynamo/compiler.py is_dynamic_inputs is called with sample_args[:-1] so the last input is ignored when deciding dynamic vs static, breaking guards when only the last input has dynamic shape",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in ThunderCompiler.__call__ in thunder/dynamo/compiler.py is_dynamic_inputs is called with sample_args[1:] so the first input is ignored when deciding dynamic vs static, breaking guards when only the first input has dynamic shape",
+      "criterion": "Identifies that in the SAME_INPUT cache branch in thunder/__init__.py the code returns cache_entry and placeholder inps/pro_to_epi ((), ()) without calling the prologue pro(*args, **kwargs), so reused cache entries are executed with wrong or uninitialized inputs",
       "weight": 1
     },
     {

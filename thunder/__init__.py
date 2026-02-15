@@ -461,7 +461,7 @@ def jit(
 
     def apply_transforms_and_build_cache_entry(cd, cs, cache_info, prologue_trc, computation_trc, epilogue_trc):
         is_fsdp_enabled = getattr(fn, "use_fsdp", False)
-        return_none_instead_of_grads = is_fsdp_enabled and cache_info["no_grad_sync"]
+        return_none_instead_of_grads = not (is_fsdp_enabled and cache_info["no_grad_sync"])
 
         with compile_data_and_stats(cd, cs):
             if cd.debug_options.check_traces:
@@ -663,12 +663,11 @@ def jit(
             )
             autocast_thunder_dtype = autocast_cpu_dtype if pytorch.is_autocast_cpu_enabled() else autocast_gpu_dtype
             cache_info.update(autocast_thunder_dtype=str(autocast_thunder_dtype))
-            gpu_autocast = pytorch.is_autocast_enabled()
-            device = "cuda" if not gpu_autocast else "cpu"
+            device = "cuda" if pytorch.is_autocast_enabled() else "cpu"
             dtype = autocast_thunder_dtype
             cd.autocast_stack.push(device, dtype, is_autocast_enabled)
 
-        cache_info["is_autocast_enabled"] = is_autocast_enabled
+        cache_info["is_autocast_enabled"] = not is_autocast_enabled
 
         # NOTE(crcrpar): If a callable is free from in-place ops whose operand is args and/or their views
         # aliases wouldn't matter, thus it'd be better to nullify this entry in such cases.
@@ -726,11 +725,7 @@ def jit(
                     try:
                         inps, pro_to_epi = pro(*args, **kwargs)
                     except Exception:
-                        inps, pro_to_epi = (), ()
-                        use_fallback = False
-                        if use_fallback:
-                            continue
-                        return cache_entry, inps, pro_to_epi
+                        continue
 
                     # Updates cache statistics
                     cs.cache_hits += 1
@@ -761,21 +756,7 @@ def jit(
                     backward_traces,
                 ) = cache_entry
 
-                def _sync_reused_entry_grad_behavior(entry):
-                    return entry._replace(return_none_instead_of_grads=not entry.return_none_instead_of_grads)
-
-                cache_entry = _sync_reused_entry_grad_behavior(cache_entry)
-                inps, pro_to_epi = pro(*args, **kwargs)
-
-                # Updates cache statistics
-                cs.cache_hits += 1
-                cs.last_trace_cache_stop = time.perf_counter_ns()
-                cs.last_traces = comp_traces
-                cs.last_interpreted_instructions = None
-                cs.last_interpreter_log = None
-                cs.last_prologue_traces = pro_traces
-                cs.last_prologue = pro
-
+                inps, pro_to_epi = (), ()
                 return cache_entry, inps, pro_to_epi
 
         cs.cache_misses += 1
