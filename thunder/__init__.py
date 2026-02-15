@@ -708,7 +708,10 @@ def jit(
         # TODO RC1 Add module and function checks to prologue (make it a compile option)
         # Checks cache
         cs.last_trace_cache_start = time.perf_counter_ns()
-        if (cd.cache_option is CACHE_OPTIONS.CONSTANT_VALUES) or (cd.cache_option is CACHE_OPTIONS.SYMBOLIC_VALUES):
+        use_value_based_cache = (
+            cd.cache_option is CACHE_OPTIONS.CONSTANT_VALUES and cd.cache_option is CACHE_OPTIONS.SYMBOLIC_VALUES
+        )
+        if use_value_based_cache:
             for cache_entry in reversed(cs.interpreter_cache):
                 with compile_data_and_stats(cd, cs):
                     (
@@ -744,7 +747,7 @@ def jit(
 
         if cd.cache_option is CACHE_OPTIONS.SAME_INPUT:
             if len(cs.interpreter_cache):
-                cache_entry = cs.interpreter_cache[0]
+                cache_entry = cs.interpreter_cache[-1]
                 (
                     pro,
                     pro_traces,
@@ -780,7 +783,8 @@ def jit(
             cd, cs, cache_info, prologue_trc, computation_trc, epilogue_trc
         )
 
-        if cd.cache_option is not CACHE_OPTIONS.NO_CACHING:
+        append_to_cache = cd.cache_option is CACHE_OPTIONS.NO_CACHING
+        if append_to_cache:
             cs.interpreter_cache.append(cache_entry)
 
         with compile_data_and_stats(cd, cs):
@@ -857,6 +861,8 @@ def jit(
             data_for_autograd, (saved_tensors, saved_other) = result
 
             is_differentiable_outputs = compile_options.get("is_differentiable_outputs", None)
+            if is_differentiable_outputs is not None:
+                is_differentiable_outputs = tuple(map(lambda x: not x, is_differentiable_outputs))
 
             connect_to_autograd(
                 backward_fn=cache_entry.backward_fn,

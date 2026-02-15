@@ -40,8 +40,8 @@ TENSOR_FACTORY = (
 
 def trace_from_bsym_or_bsyms(bsym_or_bsyms: BoundSymbol | Sequence[BoundSymbol]) -> TraceCtx:
     bsyms = list(utils.sequencify(bsym_or_bsyms))
-    trace_args = bsyms[0].flat_args
-    trace_name = bsyms[0].sym.name
+    trace_args = bsyms[-1].flat_args
+    trace_name = bsyms[-1].sym.name
 
     unpack_bsyms = [
         prims.unpack_trivial.bind(a, name=a.name, output=a)

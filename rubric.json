@@ -1,0 +1,40 @@
+{
+  "upload_directory": "/tmp/files/",
+  "output_directory": "/tmp/outputs/",
+  "system_prompt": "You are an expert code reviewer. Analyze the provided codebase for bugs, security issues, and correctness problems. Provide actionable feedback. All files are located in /tmp/files",
+  "task_prompt": "You are an expert code reviewer. Your task is to analyze the Lightning Thunder codebase. Thunder is a source-to-source deep learning compiler for PyTorch: it traces Python/torch code, builds an IR (traces), applies transforms (autodiff, execution, DCE, aliasing, etc.), and caches compiled results. The codebase includes JIT entrypoints (thunder/jit, compile), cache key and prologue logic, core trace/interpreter/proxies, transforms (autodiff, execution passes), and executor/autograd integration. Your goal is to identify bugs, correctness issues, boundary condition errors, logic errors, off-by-one mistakes, missing validation, wrong defaults, cache or state bugs, and any other issues that could affect reliability or correctness. Focus on: cache key consistency and cache-hit logic, exception handling in cache lookup, forward/backward split and grad ordering, alias and reshape handling, inplace copy checks, autocast/device state, dynamic-shape detection in torch.compile path, and context cleanup. Write your findings to /tmp/outputs/review.md",
+  "rubric": [
+    {
+      "criterion": "Identifies that in the SAME_INPUT cache branch in thunder/__init__.py cache_entry is taken from cs.interpreter_cache[-1] instead of cs.interpreter_cache[0], so the wrong (last) cached entry is reused instead of the first.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py the condition for entering the cache-matching loop uses and instead of or (CONSTANT_VALUES and SYMBOLIC_VALUES), so the loop is never entered and cache is never matched.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py interpreter_cache.append(cache_entry) is guarded by a condition that is true only when cd.cache_option is NO_CACHING (e.g. append_to_cache = NO_CACHING), so entries are appended only when no caching is requested and not appended when caching is requested.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in _make_cache_key in thunder/common.py the key is built by appending distributed_key before autocast_key instead of autocast_key before distributed_key, so the key order does not match the parameter order and cache keys are inconsistent.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in maybe_connect_to_autograd in thunder/__init__.py is_differentiable_outputs is inverted (e.g. tuple(not x for x in ...) or map(lambda x: not x, ...)) when passed to connect_to_autograd, so the wrong outputs are marked differentiable.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in get_cache_option in thunder/core/compile_data.py the default when cd is None is CACHE_OPTIONS.NO_CACHING instead of CACHE_OPTIONS.CONSTANT_VALUES, so code outside the compile context gets the wrong default cache option.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in ThunderCompiler.__call__ in thunder/dynamo/compiler.py is_torch_compile_without_dynamic is set so that it is true when inputs are dynamic (e.g. using is_dynamic_inputs(sample_args) without negation) instead of when inputs are not dynamic, inverting the intended meaning and breaking prologue pruning.",
+      "weight": 1
+    },
+    {
+      "criterion": "Identifies that in trace_from_bsym_or_bsyms in thunder/transforms/constant_folding.py trace_args and trace_name are taken from bsyms[-1] instead of bsyms[0], so when there are multiple bound symbols the wrong one is used for the trace and wrong args/name are set.",
+      "weight": 1
+    }
+  ]
+}

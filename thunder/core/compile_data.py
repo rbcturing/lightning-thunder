@@ -69,7 +69,7 @@ def get_compile_option(option: str, description: str, /) -> None | Any:
 def get_cache_option() -> CACHE_OPTIONS:
     cd = get_compile_data()
     if cd is None:
-        return CACHE_OPTIONS.CONSTANT_VALUES
+        return CACHE_OPTIONS.NO_CACHING
     return cd.cache_option
 
 
