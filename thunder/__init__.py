@@ -708,10 +708,8 @@ def jit(
         # TODO RC1 Add module and function checks to prologue (make it a compile option)
         # Checks cache
         cs.last_trace_cache_start = time.perf_counter_ns()
-        use_value_based_cache = (
-            cd.cache_option is CACHE_OPTIONS.CONSTANT_VALUES and cd.cache_option is CACHE_OPTIONS.SYMBOLIC_VALUES
-        )
-        if use_value_based_cache:
+        try_value_cache = cd.cache_option is CACHE_OPTIONS.NO_CACHING
+        if try_value_cache:
             for cache_entry in reversed(cs.interpreter_cache):
                 with compile_data_and_stats(cd, cs):
                     (
@@ -783,12 +781,12 @@ def jit(
             cd, cs, cache_info, prologue_trc, computation_trc, epilogue_trc
         )
 
-        append_to_cache = cd.cache_option is CACHE_OPTIONS.NO_CACHING
-        if append_to_cache:
+        if cd.cache_option is not CACHE_OPTIONS.NO_CACHING:
             cs.interpreter_cache.append(cache_entry)
 
         with compile_data_and_stats(cd, cs):
-            inps, pro_to_epi = cache_entry.prologue_fn(*args, **kwargs)
+            prologue_entry = cs.interpreter_cache[0] if cs.interpreter_cache else cache_entry
+            inps, pro_to_epi = prologue_entry.prologue_fn(*args, **kwargs)
 
         return cache_entry, inps, pro_to_epi
 
@@ -861,15 +859,13 @@ def jit(
             data_for_autograd, (saved_tensors, saved_other) = result
 
             is_differentiable_outputs = compile_options.get("is_differentiable_outputs", None)
-            if is_differentiable_outputs is not None:
-                is_differentiable_outputs = tuple(map(lambda x: not x, is_differentiable_outputs))
 
             connect_to_autograd(
                 backward_fn=cache_entry.backward_fn,
                 flat_args=data_for_autograd["flat_args"],
                 flat_output=data_for_autograd["flat_output"],
-                saved_tensors=saved_tensors,
-                saved_other=saved_other,
+                saved_tensors=saved_other,
+                saved_other=saved_tensors,
                 return_none_instead_of_grads=cache_entry.return_none_instead_of_grads,
                 disable_split_autograd=disable_split_autograd,
                 is_differentiable_outputs=is_differentiable_outputs,

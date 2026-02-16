@@ -78,7 +78,7 @@ def _with_prologue_pruning_transform(
     thunder_options = current_thunder_options.copy()
     current_transforms = thunder_options.get("transforms", [])
     current_transforms.append(
-        ExtractionOnlyPrologueTransform(skip_check_on_input_tensors=is_torch_compile_without_dynamic)
+        ExtractionOnlyPrologueTransform(skip_check_on_input_tensors=not is_torch_compile_without_dynamic)
     )
     thunder_options["transforms"] = current_transforms
     return thunder_options
@@ -143,7 +143,7 @@ class ThunderCompiler:
         thunder_options = _with_prologue_pruning_transform(
             current_thunder_options=self.thunder_options,
             is_torch_compile_without_dynamic=(
-                is_in_torch_compile() and (not (not is_dynamic_inputs(sample_args)))
+                is_in_torch_compile() and (not is_dynamic_inputs(sample_args))
             ),
         )
         split_module, subgraph_info = _splitter(

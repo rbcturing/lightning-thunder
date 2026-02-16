@@ -9,11 +9,11 @@
       "weight": 1
     },
     {
-      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py the condition for entering the cache-matching loop uses and instead of or (CONSTANT_VALUES and SYMBOLIC_VALUES), so the loop is never entered and cache is never matched.",
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py the value-based cache-matching loop is entered only when cache_option is NO_CACHING (e.g. try_value_cache = cd.cache_option is CACHE_OPTIONS.NO_CACHING), so cache matching runs when no caching is requested and never when CONSTANT_VALUES or SYMBOLIC_VALUES is requested.",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py interpreter_cache.append(cache_entry) is guarded by a condition that is true only when cd.cache_option is NO_CACHING (e.g. append_to_cache = NO_CACHING), so entries are appended only when no caching is requested and not appended when caching is requested.",
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py after a cache miss the prologue is invoked from cs.interpreter_cache[0] when the cache is non-empty (e.g. prologue_entry = cs.interpreter_cache[0] if cs.interpreter_cache else cache_entry) instead of from the newly built cache_entry, so the wrong prologue runs and inputs or execution can be incorrect.",
       "weight": 1
     },
     {
@@ -21,7 +21,7 @@
       "weight": 1
     },
     {
-      "criterion": "Identifies that in maybe_connect_to_autograd in thunder/__init__.py is_differentiable_outputs is inverted (e.g. tuple(not x for x in ...) or map(lambda x: not x, ...)) when passed to connect_to_autograd, so the wrong outputs are marked differentiable.",
+      "criterion": "Identifies that in maybe_connect_to_autograd in thunder/__init__.py saved_tensors and saved_other are swapped (saved_tensors=saved_other, saved_other=saved_tensors) when passed to connect_to_autograd, so autograd receives the wrong saved state and backward can be incorrect.",
       "weight": 1
     },
     {
@@ -29,7 +29,7 @@
       "weight": 1
     },
     {
-      "criterion": "Identifies that in ThunderCompiler.__call__ in thunder/dynamo/compiler.py is_torch_compile_without_dynamic is set so that it is true when inputs are dynamic (e.g. using is_dynamic_inputs(sample_args) without negation) instead of when inputs are not dynamic, inverting the intended meaning and breaking prologue pruning.",
+      "criterion": "Identifies that in _with_prologue_pruning_transform in thunder/dynamo/compiler.py skip_check_on_input_tensors is passed as not is_torch_compile_without_dynamic instead of the flag itself, inverting the intended behavior and breaking prologue pruning.",
       "weight": 1
     },
     {
