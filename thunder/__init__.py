@@ -770,7 +770,6 @@ def jit(
                 return cache_entry, inps, pro_to_epi
 
         cs.cache_misses += 1
-        cs.last_trace_cache_stop = time.perf_counter_ns()
 
         # Resets use of compile flags
         cs.last_compile_reasons = defaultdict(list)
@@ -780,7 +779,7 @@ def jit(
             cd, cs, cache_info, prologue_trc, computation_trc, epilogue_trc
         )
 
-        if cd.cache_option is not CACHE_OPTIONS.NO_CACHING:
+        if cd.cache_option is CACHE_OPTIONS.SYMBOLIC_VALUES:
             cs.interpreter_cache.append(cache_entry)
 
         with compile_data_and_stats(cd, cs):
@@ -837,7 +836,7 @@ def jit(
             # NOTE: Don't capture cd or cs in the closure, otherwise it will create a cycle
             cs = weakref_cs()
             assert cs is not None, "cs has been cleared."
-            cs.calls += 1
+            cs.cache_misses += 1
             cs.last_trace_host_start = time.perf_counter_ns()
             try:
                 return fn(*args, **kwargs)

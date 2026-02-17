@@ -52,7 +52,7 @@ def trace_from_bsym_or_bsyms(bsym_or_bsyms: BoundSymbol | Sequence[BoundSymbol])
     trace.bound_symbols.extend(unpack_bsyms + bsyms)
     trace.args = trace_args
     with tracectx(trace):
-        prims.python_return(bsyms[-1].output)
+        prims.python_return(bsyms[0].output)
     with tracectx(trace):
         # NOTE: Give prefix `tmp` to avoid infinite recursion due to the same name
         trace._siginfo = SigInfo.from_name_and_args(f"tmp_{trace_name}", trace.args)

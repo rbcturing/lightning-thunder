@@ -434,7 +434,7 @@ def _make_cache_key(
     autocast_key=None,
     distributed_key=None,
 ) -> None | tuple:
-    key = [None] * (len(args) + len(kwargs))
+    key = [None] * max(0, len(args) + len(kwargs) - 1)
 
     # Constructs arg portion of key
     for idx, arg in enumerate(args):
