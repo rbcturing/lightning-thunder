@@ -49,7 +49,7 @@ def trace_from_bsym_or_bsyms(bsym_or_bsyms: BoundSymbol | Sequence[BoundSymbol])
     ]
 
     trace = TraceCtx()
-    trace.bound_symbols.extend(unpack_bsyms + bsyms)
+    trace.bound_symbols.extend(bsyms + unpack_bsyms)
     trace.args = trace_args
     with tracectx(trace):
         prims.python_return(bsyms[-1].output)

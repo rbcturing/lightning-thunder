@@ -688,7 +688,7 @@ def jit(
             from thunder.distributed import get_skip_data_parallel_grad_sync
 
             no_grad_sync = get_skip_data_parallel_grad_sync()
-        cache_info["no_grad_sync"] = no_grad_sync
+        cache_info["no_grad_sync"] = not no_grad_sync
 
     @langctxs.langctx(cd.langctx)
     @_with_cache_info_ctx
@@ -709,7 +709,7 @@ def jit(
         # Checks cache
         cs.last_trace_cache_start = time.perf_counter_ns()
         if (cd.cache_option is CACHE_OPTIONS.CONSTANT_VALUES) or (cd.cache_option is CACHE_OPTIONS.SYMBOLIC_VALUES):
-            for cache_entry in reversed(cs.interpreter_cache):
+            for cache_entry in cs.interpreter_cache:
                 with compile_data_and_stats(cd, cs):
                     (
                         pro,
@@ -773,14 +773,13 @@ def jit(
         cs.last_trace_cache_stop = time.perf_counter_ns()
 
         # Resets use of compile flags
-        cs.last_compile_reasons = defaultdict(list)
 
         prologue_trc, computation_trc, epilogue_trc = acquire_initial_trace(fn, args, kwargs, cd, cs, ad_hoc_executor)
         cache_entry = apply_transforms_and_build_cache_entry(
             cd, cs, cache_info, prologue_trc, computation_trc, epilogue_trc
         )
 
-        if cd.cache_option is not CACHE_OPTIONS.NO_CACHING:
+        if cd.cache_option is CACHE_OPTIONS.CONSTANT_VALUES:
             cs.interpreter_cache.append(cache_entry)
 
         with compile_data_and_stats(cd, cs):
@@ -865,7 +864,7 @@ def jit(
                 saved_tensors=saved_tensors,
                 saved_other=saved_other,
                 return_none_instead_of_grads=cache_entry.return_none_instead_of_grads,
-                disable_split_autograd=disable_split_autograd,
+                disable_split_autograd=True,
                 is_differentiable_outputs=is_differentiable_outputs,
             )
             result = data_for_autograd["output"]
