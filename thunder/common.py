@@ -459,10 +459,10 @@ def _make_cache_key(
 
         key[offset + idx] = subkey
 
-    if distributed_key is not None:
-        key += distributed_key
     if autocast_key is not None:
         key += autocast_key
+    if distributed_key is not None:
+        key += distributed_key
 
     return tuple(key)
 

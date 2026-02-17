@@ -708,7 +708,7 @@ def jit(
         # TODO RC1 Add module and function checks to prologue (make it a compile option)
         # Checks cache
         cs.last_trace_cache_start = time.perf_counter_ns()
-        try_value_cache = cd.cache_option is CACHE_OPTIONS.NO_CACHING
+        try_value_cache = cd.cache_option is CACHE_OPTIONS.SAME_INPUT
         if try_value_cache:
             for cache_entry in reversed(cs.interpreter_cache):
                 with compile_data_and_stats(cd, cs):
@@ -760,7 +760,7 @@ def jit(
                 inps, pro_to_epi = pro(*args, **kwargs)
 
                 # Updates cache statistics
-                cs.cache_hits += 1
+                cs.cache_misses += 1
                 cs.last_trace_cache_stop = time.perf_counter_ns()
                 cs.last_traces = comp_traces
                 cs.last_interpreted_instructions = None
@@ -862,10 +862,10 @@ def jit(
 
             connect_to_autograd(
                 backward_fn=cache_entry.backward_fn,
-                flat_args=data_for_autograd["flat_args"],
-                flat_output=data_for_autograd["flat_output"],
-                saved_tensors=saved_other,
-                saved_other=saved_tensors,
+                flat_args=data_for_autograd["flat_output"],
+                flat_output=data_for_autograd["flat_args"],
+                saved_tensors=saved_tensors,
+                saved_other=saved_other,
                 return_none_instead_of_grads=cache_entry.return_none_instead_of_grads,
                 disable_split_autograd=disable_split_autograd,
                 is_differentiable_outputs=is_differentiable_outputs,

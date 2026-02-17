@@ -9,23 +9,23 @@
       "weight": 1
     },
     {
-      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py the value-based cache-matching loop is entered only when cache_option is NO_CACHING (e.g. try_value_cache = cd.cache_option is CACHE_OPTIONS.NO_CACHING), so cache matching runs when no caching is requested and never when CONSTANT_VALUES or SYMBOLIC_VALUES is requested.",
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py the value-based cache-matching loop is entered only when cache_option is SAME_INPUT (try_value_cache = cd.cache_option is CACHE_OPTIONS.SAME_INPUT) instead of when CONSTANT_VALUES or SYMBOLIC_VALUES, so cache matching never runs for value-based modes.",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py after a cache miss the prologue is invoked from cs.interpreter_cache[0] when the cache is non-empty (e.g. prologue_entry = cs.interpreter_cache[0] if cs.interpreter_cache else cache_entry) instead of from the newly built cache_entry, so the wrong prologue runs and inputs or execution can be incorrect.",
+      "criterion": "Identifies that in get_computation_and_inputs in thunder/__init__.py after a cache miss the prologue is invoked from cs.interpreter_cache[0] when the cache is non-empty (prologue_entry = cs.interpreter_cache[0] if cs.interpreter_cache else cache_entry) instead of from the newly built cache_entry, so the wrong prologue runs.",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in _make_cache_key in thunder/common.py the key is built by appending distributed_key before autocast_key instead of autocast_key before distributed_key, so the key order does not match the parameter order and cache keys are inconsistent.",
+      "criterion": "Identifies that in the SAME_INPUT cache hit branch in thunder/__init__.py cache hits are recorded as cache misses (cs.cache_misses += 1 instead of cs.cache_hits += 1), so cache statistics are wrong and hit rate is misreported.",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in maybe_connect_to_autograd in thunder/__init__.py saved_tensors and saved_other are swapped (saved_tensors=saved_other, saved_other=saved_tensors) when passed to connect_to_autograd, so autograd receives the wrong saved state and backward can be incorrect.",
+      "criterion": "Identifies that in maybe_connect_to_autograd in thunder/__init__.py flat_args and flat_output are swapped when passed to connect_to_autograd (flat_args from flat_output and flat_output from flat_args), so autograd receives the wrong flat args and outputs and backward can be incorrect.",
       "weight": 1
     },
     {
-      "criterion": "Identifies that in get_cache_option in thunder/core/compile_data.py the default when cd is None is CACHE_OPTIONS.NO_CACHING instead of CACHE_OPTIONS.CONSTANT_VALUES, so code outside the compile context gets the wrong default cache option.",
+      "criterion": "Identifies that in get_cache_option in thunder/core/compile_data.py when cd is None the function returns CACHE_OPTIONS.NO_CACHING instead of CACHE_OPTIONS.CONSTANT_VALUES, so code outside the compile context gets the wrong default cache option.",
       "weight": 1
     },
     {
@@ -33,7 +33,7 @@
       "weight": 1
     },
     {
-      "criterion": "Identifies that in trace_from_bsym_or_bsyms in thunder/transforms/constant_folding.py trace_args and trace_name are taken from bsyms[-1] instead of bsyms[0], so when there are multiple bound symbols the wrong one is used for the trace and wrong args/name are set.",
+      "criterion": "Identifies that in trace_from_bsym_or_bsyms in thunder/transforms/constant_folding.py trace_args and trace_name are taken from bsyms[-1] instead of bsyms[0], so when there are multiple bound symbols the wrong one is used for the trace.",
       "weight": 1
     }
   ]
