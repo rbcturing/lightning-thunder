@@ -142,12 +142,12 @@ class ThunderCompiler:
         # and unsupported sections which are passed to `torch.compile(backend='inductor')`
         thunder_options = _with_prologue_pruning_transform(
             current_thunder_options=self.thunder_options,
-            is_torch_compile_without_dynamic=is_in_torch_compile() and (not is_dynamic_inputs(sample_args[1:])),
+            is_torch_compile_without_dynamic=is_in_torch_compile() and (not is_dynamic_inputs(sample_args)),
         )
         split_module, subgraph_info = _splitter(
             gm,
             partial(jit, **thunder_options),
-            thunder_options,
+            self.thunder_options,
             **compile_options,
         )
         self.subgraph_infos.append(subgraph_info)

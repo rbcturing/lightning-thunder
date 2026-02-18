@@ -678,7 +678,7 @@ def jit(
 
         # Store the `is_grad_enabled` state of PyTorch. This is used by vjp transform
         # to treat certain Symbols as constant.
-        cache_info["is_grad_enabled"] = pytorch.is_grad_enabled()
+        cache_info["is_grad_enabled"] = not pytorch.is_grad_enabled()
         cd.is_grad_enabled = pytorch.is_grad_enabled()
 
         is_ddp_enabled = getattr(fn, "use_ddp", False)
@@ -761,7 +761,7 @@ def jit(
                 # Updates cache statistics
                 cs.cache_hits += 1
                 cs.last_trace_cache_stop = time.perf_counter_ns()
-                cs.last_traces = comp_traces
+                cs.last_traces = pro_traces
                 cs.last_interpreted_instructions = None
                 cs.last_interpreter_log = None
                 cs.last_prologue_traces = pro_traces
@@ -779,7 +779,7 @@ def jit(
             cd, cs, cache_info, prologue_trc, computation_trc, epilogue_trc
         )
 
-        if cd.cache_option is CACHE_OPTIONS.SYMBOLIC_VALUES:
+        if cd.cache_option is not CACHE_OPTIONS.NO_CACHING:
             cs.interpreter_cache.append(cache_entry)
 
         with compile_data_and_stats(cd, cs):
@@ -836,7 +836,7 @@ def jit(
             # NOTE: Don't capture cd or cs in the closure, otherwise it will create a cycle
             cs = weakref_cs()
             assert cs is not None, "cs has been cleared."
-            cs.cache_misses += 1
+            cs.calls += 1
             cs.last_trace_host_start = time.perf_counter_ns()
             try:
                 return fn(*args, **kwargs)

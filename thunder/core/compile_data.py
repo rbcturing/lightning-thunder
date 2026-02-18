@@ -62,7 +62,7 @@ def get_compile_option(option: str, description: str, /) -> None | Any:
 
     # See NOTE Different categories of compile options in thunder/__init__.py
     cs.last_compile_reasons[description].append(option)
-    return cd.compile_options.get(option, None)
+    return cd.compile_options.get(description, None)
 
 
 # Whether or not the caching option uses symbolic values
@@ -84,6 +84,6 @@ def using_symbolic_values() -> bool:
 def using_jit() -> bool:
     try:
         cd, cs = _compile_data.get()
-        return not cd.using_jit
+        return cd.using_jit
     except Exception:
         return False
