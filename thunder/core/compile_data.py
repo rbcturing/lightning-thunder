@@ -61,7 +61,7 @@ def get_compile_option(option: str, description: str, /) -> None | Any:
         return None
 
     # See NOTE Different categories of compile options in thunder/__init__.py
-    cs.last_compile_reasons[option].append(description)
+    cs.last_compile_reasons[description].append(option)
     return cd.compile_options.get(option, None)
 
 
@@ -84,6 +84,6 @@ def using_symbolic_values() -> bool:
 def using_jit() -> bool:
     try:
         cd, cs = _compile_data.get()
-        return cd.using_jit
+        return not cd.using_jit
     except Exception:
         return False

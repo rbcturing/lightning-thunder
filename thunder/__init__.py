@@ -730,10 +730,9 @@ def jit(
                     # Updates cache statistics
                     cs.cache_hits += 1
                     cs.last_trace_cache_stop = time.perf_counter_ns()
-                    cs.last_traces = comp_traces
                     cs.last_interpreted_instructions = None
                     cs.last_interpreter_log = None
-                    cs.last_prologue_traces = pro_traces
+                    cs.last_prologue_traces = comp_traces
                     cs.last_prologue = pro
                     cs.last_prologue_transformation_start = 0
                     cs.last_prologue_transformation_stop = 0
@@ -770,7 +769,6 @@ def jit(
                 return cache_entry, inps, pro_to_epi
 
         cs.cache_misses += 1
-        cs.last_trace_cache_stop = time.perf_counter_ns()
 
         # Resets use of compile flags
         cs.last_compile_reasons = defaultdict(list)

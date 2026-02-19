@@ -434,16 +434,7 @@ def _make_cache_key(
     autocast_key=None,
     distributed_key=None,
 ) -> None | tuple:
-    key = [None] * (len(args) + len(kwargs))
-
-    # Constructs arg portion of key
-    for idx, arg in enumerate(args):
-        is_hashable, subkey = _make_subkey_for(arg)
-        if not is_hashable:
-            return None
-        key[idx] = subkey
-
-    # Constructs kwarg portion of key
+    key = [None] * max(0, len(args) + len(kwargs) - 1)
 
     def kwarg_helper(key, value) -> tuple[bool, None | tuple]:
         is_key_hashable, key_key = _make_subkey_for(key)
@@ -451,12 +442,21 @@ def _make_cache_key(
 
         return is_key_hashable and is_value_hashable, (key_key, _key_value_separator, value_key)
 
-    offset = len(args)
+    # Constructs kwarg portion of key first
+    offset_kw = 0
     for idx, (k, v) in enumerate(kwargs.items()):
         is_hashable, subkey = kwarg_helper(k, v)
         if not is_hashable:
             return None
 
+        key[offset_kw + idx] = subkey
+
+    # Constructs arg portion of key
+    offset = len(kwargs)
+    for idx, arg in enumerate(args):
+        is_hashable, subkey = _make_subkey_for(arg)
+        if not is_hashable:
+            return None
         key[offset + idx] = subkey
 
     if autocast_key is not None:
